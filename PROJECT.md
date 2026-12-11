@@ -1,0 +1,176 @@
+# Project 1: Subscription Retention & Loyalty Warehouse
+
+**Business question:** For a subscription software product, which subscribers are about to cancel, why, what is it worth to keep them, and where are subscribers and revenue heading?
+
+**Why this project:** It's the business analyst and BI project, built on the Microsoft stack that many companies run: SQL Server and T-SQL, Azure, dbt, Power BI with DAX, and Excel. It adds churn modeling, survival analysis in R, forecasting, and the requirements-to-presentation work analysts do every day. See `../SKILLS_MAP.md` for every skill it covers.
+
+## Data
+
+**KKBox Churn Prediction Challenge (WSDM Cup 2018)**: https://www.kaggle.com/c/kkbox-churn-prediction-challenge
+Real data from KKBox, a large subscription music-streaming app in Asia. Public B2B SaaS data essentially doesn't exist, so this is the closest real subscription software dataset. Four related tables:
+- `members`: one row per subscriber (city, age, gender, how they registered, registration date)
+- `transactions`: subscription payments (plan length, list price, amount paid, auto-renew flag, cancel flag, transaction and expiration dates)
+- `user_logs`: daily listening activity per subscriber (songs played to 25/50/75/98.5/100%, unique songs, total seconds)
+- `train`: churn labels
+
+Download needs a Kaggle account and accepting the competition rules (Josh does both himself). The full `user_logs` is roughly 30 GB uncompressed: it gets filtered with DuckDB before anything goes into SQL Server. Don't commit any data to GitHub.
+
+## Stack
+
+Python, DuckDB, Parquet, **Microsoft SQL Server (Docker) and T-SQL**, **Azure SQL Database**, dbt (`dbt-sqlserver`), pandas, scikit-learn, LightGBM or XGBoost, Optuna, SHAP, MLflow, **R** (survival, ggplot2, Quarto), statsmodels and Prophet, **Excel**, **Power BI** (Power Query, DAX), VS Code, Git/GitHub.
+
+## Scope: core first
+
+**Core** milestones make a finished, resume-ready project: about 6-8 weeks at ~10 hours a week, or about 4 weeks at 15-20 hours a week over winter break. **Extension** milestones are about a week each; add them later when a posting asks for that skill.
+
+- Core: M0-M5, M7-M9, M13, M14
+- Extensions: M6 Azure SQL, M10 Excel ROI model, M11 survival analysis in R, M12 forecasting, M15 Spark on the full listening log, M16 k-means loyalty segments
+- M6 moves into the core if Power BI runs in the browser, because the browser version can't reach a database on the laptop. With Power BI Desktop in a Windows VM, M13 connects to the local SQL Server instead.
+- Until an extension is done, the write-up (M14) and resume list only what was actually built.
+
+## Milestones
+
+### M0: Setup (Core)
+- [ ] Create the GitHub repo and local git repo; `.gitignore` for raw data, Parquet, environment, dbt `target/`, Kaggle credentials, `.env`
+- [ ] GitHub Projects board with one issue per milestone; each milestone is done on a branch and merged by pull request
+- [ ] Project environment (Python); install Docker Desktop
+- [ ] Kaggle API set up, competition rules accepted, data downloaded
+
+### M1: Business requirements (Core)
+- [ ] One-page brief: the stakeholder (for example a Director of Customer Retention), the business questions, and what decisions the work will support
+- [ ] User stories for the dashboard ("As a retention manager, I want... so that...")
+- [ ] KPI dictionary with exact definitions: active subscribers, churn rate, renewal rate, MRR, ARPU, customer lifetime value
+- **Learn:** how analysts turn a vague ask into precise requirements and metric definitions.
+
+### M2: First look with DuckDB and Parquet (Core)
+- [ ] Convert the CSVs to Parquet with DuckDB
+- [ ] Profile each table in SQL: grain, how tables join, nulls, ranges, odd values
+- [ ] Filter `user_logs` down to the date window the analysis needs
+- [ ] "Data quality" section in the README listing each issue and how it will be handled
+- **Learn:** SELECT, WHERE, GROUP BY, HAVING, CASE WHEN, NULLs, joins, and why columnar files are fast.
+
+### M3: SQL Server in Docker (Core)
+- [ ] Run SQL Server 2022 in Docker; connect from VS Code with the `mssql` extension
+- [ ] Create a database with `raw`, `staging` and `mart` schemas
+- [ ] Load the raw data (BULK INSERT, `bcp`, or Python with SQLAlchemy and pyodbc)
+- **Learn:** T-SQL basics, schemas, data types, bulk loading, how a server database differs from DuckDB.
+
+### M4: Warehouse with dbt (Core)
+- [ ] Sketch the star schema: `dim_members`, `dim_date`, `fct_transactions`, `fct_daily_usage`, `fct_subscription_periods` (continuous paid stretches built from transactions). Decide each table's grain.
+- [ ] `dbt init` with `dbt-sqlserver`; sources, staging models, mart models
+- [ ] dbt tests: unique, not_null, relationships, accepted_values, plus one custom test
+- [ ] `dbt docs generate`; read the lineage graph
+- **Learn:** dimensional modeling (Kimball), CTEs, the gaps-and-islands pattern, ELT, analytics engineering.
+
+### M5: T-SQL in depth (Core)
+- [ ] Reporting views on top of the marts
+- [ ] A stored procedure that refreshes a monthly KPI snapshot table, with parameters and error handling
+- [ ] Indexes: clustered, nonclustered and columnstore; read execution plans and measure query time before and after
+- **Learn:** views vs tables, stored procedures, indexing, execution plans, query optimization.
+
+### M6: Azure SQL Database (Extension; Core if you use Power BI in the browser)
+- [ ] Azure for Students account; create an Azure SQL Database on the free offer
+- [ ] Firewall rule for your IP; deploy the mart tables there (dbt target or a load script)
+- **Learn:** cloud databases, connection security, dev vs prod targets.
+
+### M7: Retention, funnel and loyalty analytics in SQL (Core)
+- [ ] Monthly cohort retention table (first subscription month by months since)
+- [ ] Lifecycle funnel: registered, first paid, renewed once, renewed three or more times
+- [ ] Renewal rate by plan length, discount and auto-renew
+- [ ] Listening trends before churn vs before renewal
+- [ ] Loyalty segments combining tenure, engagement and auto-renew
+- **Learn:** window functions (ROW_NUMBER, LAG, LEAD, NTILE, running totals, rolling windows), date logic, self-joins.
+
+### M8: Churn label and point-in-time features (Core)
+- [ ] Build the churn label the way KKBox defines it (no new subscription within 30 days after the current one expires) and check it against KKBox's `train` labels
+- [ ] Features in SQL using only data from before each expiration: usage trends, completion rate, plan, discount, auto-renew, past cancels, tenure, payment method
+- **Learn:** label leakage and look-ahead bias (the same idea as the LIHTC backtest), snapshot tables.
+
+### M9: Churn model (Core)
+- [ ] Logistic regression baseline, then LightGBM or XGBoost
+- [ ] Time-based split: train on earlier expirations, test on later ones
+- [ ] Hyperparameter tuning with Optuna; track every run in MLflow
+- [ ] ROC AUC, PR AUC, calibration curve, lift in the top decile
+- [ ] SHAP: overall importance and explanations for individual subscribers
+- **Learn:** gradient boosting, imbalanced classes, calibration, tuning, experiment tracking, explainability.
+
+### M10: Retention offer ROI model in Excel (Extension)
+- [ ] Import churn scores grouped by risk decile
+- [ ] Pivot tables and XLOOKUP to build the model; inputs for offer cost and expected save rate
+- [ ] Scenario and sensitivity analysis (Data Table, Goal Seek): which deciles are worth targeting, and the break-even save rate
+- **Learn:** the Excel modeling business teams actually use; cost-benefit analysis.
+
+### M11: Survival analysis and lifetime value in R (Extension)
+- [ ] Kaplan-Meier curves of subscription lifetime by plan and auto-renew; log-rank tests
+- [ ] Cox proportional hazards model; check the proportional hazards assumption
+- [ ] Lifetime value by segment (expected lifetime times average revenue)
+- [ ] Report written in Quarto with ggplot2 charts
+- **Learn:** R, survival analysis and censoring, reproducible reports.
+
+### M12: Forecasting subscribers and revenue (Extension)
+- [ ] Monthly active subscribers and MRR as time series
+- [ ] SARIMA (statsmodels) vs Prophet, backtested on held-out months (MAPE)
+- [ ] A three-month forecast with uncertainty intervals
+- **Learn:** time series decomposition, seasonality, backtesting forecasts.
+
+### M13: Power BI dashboard (Core)
+- [ ] Connect Power BI to the Azure SQL marts; clean with Power Query
+- [ ] Relationships in the data model (star schema), a date table
+- [ ] DAX measures for every KPI in the M1 dictionary (CALCULATE, DIVIDE, time intelligence such as month-over-month change)
+- [ ] Pages: executive KPIs, cohort retention, churn risk with drill-through to segments, forecast
+- [ ] Row-level security demo (for example a regional manager sees only their cities)
+- [ ] Publish; add screenshots and a link to the README
+- **Learn:** BI data modeling, DAX, dashboard design for decision makers.
+
+### M14: Write-up and presentation (Core)
+- [ ] README: business question, findings, recommendations, architecture, how to run it
+- [ ] One-page executive memo with recommendations
+- [ ] Five-slide PowerPoint deck and a three-minute recorded walkthrough
+- [ ] Resume bullets (XYZ form, real numbers only)
+
+### M15: Spark on the full listening log (Extension)
+- [ ] Process the full ~30 GB `user_logs` with PySpark: DataFrame API and Spark SQL, locally and on Databricks Free Edition
+- [ ] Build monthly listening features per subscriber for the whole history; compare speed and code with the DuckDB approach from M2
+- **Learn:** Apache Spark, Databricks, when data is too big for one machine's tools.
+
+### M16: k-means loyalty segments (Extension)
+- [ ] Cluster subscribers on tenure, engagement, plan and payment behavior with k-means; choose k (elbow, silhouette); visualize with PCA
+- [ ] Compare the clusters with M7's rule-based segments and name them for the business
+- **Learn:** unsupervised learning, PCA, turning clusters into segments a business can act on.
+
+## Tutor notes (spoilers: let Josh find these himself)
+
+**Data**
+- `is_cancel` does not mean churn: subscribers often cancel to switch plans and keep subscribing.
+- A subscriber can have many transactions, some with expiration dates before the transaction date or several on one day. Building continuous subscription periods is a gaps-and-islands problem; let him work toward it.
+- `bd` (age) has impossible values (zero, negative, far over 100); gender is often missing. `total_secs` has extreme outliers.
+- Features must use only data from before the expiration date. Transactions after it define the label, so using them leaks the answer.
+- The full `user_logs` is too big for pandas or a laptop SQL Server: filter and aggregate it with DuckDB first, and load only what the analysis needs.
+- Retail lifetime-value models (BG/NBD) assume customers can buy anytime without a contract. Subscriptions are contractual, which is why survival analysis is the right tool: a good interview point.
+- Check the competition's data rules before publishing anything; publish only aggregated results.
+
+**Tools on a Mac**
+- SQL Server 2022's Docker image is x86-only. On Apple Silicon, turn on Docker Desktop's Rosetta emulation for x86/amd64. SSMS is Windows-only and Azure Data Studio has been retired, so use VS Code with the `mssql` extension.
+- Python to SQL Server needs Microsoft's ODBC Driver 18 (Homebrew) plus pyodbc; SQLAlchemy's `fast_executemany` makes loading much faster.
+- `dbt-sqlserver` is a community-maintained adapter that also works with Azure SQL. Check that its version matches dbt-core's.
+- Azure for Students gives credit without a credit card. Check the Azure SQL Database free offer's current limits and load only the marts, not raw logs.
+- Power BI Desktop is Windows-only. Options: Power BI in the browser with Josh's Emory account (if Emory licenses it; web modeling and DAX are more limited), Windows in a VM (Parallels), or a campus Windows lab. Power BI in the browser reaches Azure SQL directly, but a local SQL Server would need a gateway (Windows-only), which is the reason for M6.
+- Excel for Mac has pivot tables, XLOOKUP, Data Tables and Goal Seek, but not Power Pivot.
+- M15: local PySpark needs Java (for example OpenJDK 17 from Homebrew). Databricks Free Edition replaced Community Edition; check its upload and compute limits, and use a sample there if the full log doesn't fit.
+- Josh creates every account (Kaggle, Azure, Microsoft, Databricks) and handles all credentials himself. Keys go in `.env` or the tool's own config, never in the repo.
+
+## Progress log
+
+_(Claude appends a dated entry at the end of each session: what got done, what's next.)_
+
+**2026-12-09: Kickoff.** Walked Josh through the project and the M0 to M8 path. Started M0 step 1 (GitHub repo + local git repo + `.gitignore`); Josh is running the commands himself. Folder had only `CLAUDE.md` and `PROJECT.md`, not yet a git repo; `gh` CLI is installed and logged in as JoshuaKozo. **Next:** review his `.gitignore` and first commit, tick M0 step 1, then M0 step 2 (conda environment).
+
+**2026-12-09: Dataset changed.** At Josh's request the project switched from UCI Online Retail II (retail) to KKBox subscription data (software subscription retention). Milestones were rewritten; M6 is now survival analysis instead of BG/NBD. M0 step 1 is unchanged, but the `.gitignore` should also cover Kaggle credentials and Parquet files, and the repo can take a subscription-focused name if he hasn't created it yet.
+
+**2026-12-09: Plan expanded (M0 to M14).** At Josh's request every project now covers the skills in `../SKILLS_MAP.md`, with tools spread across projects. This one became the Microsoft and BI project: SQL Server in Docker (T-SQL, stored procedures, indexing), Azure SQL Database, dbt on SQL Server, an Excel ROI model, survival analysis in R, forecasting, and Power BI with DAX (replacing Tableau, which moved to Project 2). New M1 is business requirements. M0 now also has a GitHub Projects board and a branch-and-pull-request workflow. Nothing was ticked before the change.
+
+**2026-12-09: Core and extensions marked.** Josh wants each project to take less than a semester. Every milestone heading now says Core or Extension; see the Scope section. Core: M0-M5, M7-M9, M13, M14 (about 4 weeks over winter break at 15-20 hours a week). M6 Azure SQL becomes core if Power BI runs in the browser. This project goes first.
+
+**2026-12-11: Two extensions added.** The telematics project was made optional, so two of its skills moved here: M15 PySpark and Databricks on the full listening log, and M16 k-means loyalty segments. The core is unchanged, and this project is still first.
+
+**2026-12-11: M0 step 1 in progress.** Josh ran `git init -b main` and wrote `.gitignore` himself (data/, Parquet, DuckDB, archives, `.env`, `kaggle.json`, Python/Jupyter, dbt folders, `.DS_Store`). Review found: `.pynb_checkpoints/` typo (Jupyter checkpoints not ignored), `*7z` missing its dot, no trailing newline. Git identity is configured. **Next:** he fixes those, makes the first commit, runs `gh repo create ... --push`; then tick M0 step 1 and start M0 step 2 (GitHub Projects board, issues per milestone, branch-per-milestone workflow).

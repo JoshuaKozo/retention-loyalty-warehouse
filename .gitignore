@@ -1,0 +1,27 @@
+# Data: never commit
+
+data/
+*.parquet
+*.duckdb
+*.duckdb.wal
+*.zip
+*.7z
+
+# secrets
+.env
+kaggle.json
+
+# Python / Jupyter
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# dbt
+
+target/
+dbt_packages/
+logs/
+
+# macOS
+.DS_Store
