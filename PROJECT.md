@@ -32,7 +32,7 @@ Python, DuckDB, Parquet, **Microsoft SQL Server (Docker) and T-SQL**, **Azure SQ
 
 ### M0: Setup (Core)
 - [x] Create the GitHub repo and local git repo; `.gitignore` for raw data, Parquet, environment, dbt `target/`, Kaggle credentials, `.env`
-- [ ] GitHub Projects board with one issue per milestone; each milestone is done on a branch and merged by pull request
+- [x] GitHub Projects board with one issue per milestone; each milestone is done on a branch and merged by pull request
 - [ ] Project environment (Python); install Docker Desktop
 - [ ] Kaggle API set up, competition rules accepted, data downloaded
 
@@ -175,3 +175,5 @@ _(Claude appends a dated entry at the end of each session: what got done, what's
 
 **2026-12-11: M0 step 1 in progress.** Josh ran `git init -b main` and wrote `.gitignore` himself (data/, Parquet, DuckDB, archives, `.env`, `kaggle.json`, Python/Jupyter, dbt folders, `.DS_Store`). Review found: `.pynb_checkpoints/` typo (Jupyter checkpoints not ignored), `*7z` missing its dot, no trailing newline. Git identity is configured. **Next:** he fixes those, makes the first commit, runs `gh repo create ... --push`; then tick M0 step 1 and start M0 step 2 (GitHub Projects board, issues per milestone, branch-per-milestone workflow).
 Update: fixes made, first commit `2356caa` pushed, working tree clean. The GitHub repo was created with a typo, `retention-lloyalty-warehouse` (public); Josh is renaming it with `gh repo rename`. The commit message has a typo ("breif"), left as is because it's already pushed. Rename confirmed (`origin` now points at github.com/JoshuaKozo/retention-loyalty-warehouse). **M0 step 1 done.** Josh's mental model of working folder, local repo (`.git`) and remote is correct. **Next:** M0 step 2: add the `project` scope to gh, create the Projects board, one issue per core milestone, and a `m0-setup` branch (the uncommitted PROJECT.md changes go there).
+
+**2026-12-11: M0 step 2 done.** Board "Retention & Loyalty Warehouse" (project #2) is linked to the repo, with 11 issues for the core milestones. Issue numbers don't match milestone numbers from M5 on: #1-#4 = M0-M3, #5 = M4, #6 = M5, #7 = M7, #8 = M8, #9 = M9, #10 = M13, #11 = M14. Branch `m0-setup` pushed with upstream (commit `090005e`). Left for Josh: switch the board to a Board layout, move M0 to In Progress, optionally fix typos in #1, #2 and #4, optionally delete the empty "untitled project" #1. Interview answer on branches was partial (isolation yes; missed review and keeping main working). Machine: Apple Silicon (arm64), 182 GB free, Docker Desktop 29.1.3 installed but not running; conda 26.7 with no env for this project yet. **Next:** M0 step 3: conda env `retention` (Python 3.12; duckdb, pandas, jupyterlab, kaggle), export `environment.yml`, start Docker Desktop and run `hello-world`.
