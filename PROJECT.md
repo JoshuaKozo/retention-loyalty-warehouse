@@ -31,7 +31,7 @@ Python, DuckDB, Parquet, **Microsoft SQL Server (Docker) and T-SQL**, **Azure SQ
 ## Milestones
 
 ### M0: Setup (Core)
-- [ ] Create the GitHub repo and local git repo; `.gitignore` for raw data, Parquet, environment, dbt `target/`, Kaggle credentials, `.env`
+- [x] Create the GitHub repo and local git repo; `.gitignore` for raw data, Parquet, environment, dbt `target/`, Kaggle credentials, `.env`
 - [ ] GitHub Projects board with one issue per milestone; each milestone is done on a branch and merged by pull request
 - [ ] Project environment (Python); install Docker Desktop
 - [ ] Kaggle API set up, competition rules accepted, data downloaded
@@ -174,3 +174,4 @@ _(Claude appends a dated entry at the end of each session: what got done, what's
 **2026-12-11: Two extensions added.** The telematics project was made optional, so two of its skills moved here: M15 PySpark and Databricks on the full listening log, and M16 k-means loyalty segments. The core is unchanged, and this project is still first.
 
 **2026-12-11: M0 step 1 in progress.** Josh ran `git init -b main` and wrote `.gitignore` himself (data/, Parquet, DuckDB, archives, `.env`, `kaggle.json`, Python/Jupyter, dbt folders, `.DS_Store`). Review found: `.pynb_checkpoints/` typo (Jupyter checkpoints not ignored), `*7z` missing its dot, no trailing newline. Git identity is configured. **Next:** he fixes those, makes the first commit, runs `gh repo create ... --push`; then tick M0 step 1 and start M0 step 2 (GitHub Projects board, issues per milestone, branch-per-milestone workflow).
+Update: fixes made, first commit `2356caa` pushed, working tree clean. The GitHub repo was created with a typo, `retention-lloyalty-warehouse` (public); Josh is renaming it with `gh repo rename`. The commit message has a typo ("breif"), left as is because it's already pushed. Rename confirmed (`origin` now points at github.com/JoshuaKozo/retention-loyalty-warehouse). **M0 step 1 done.** Josh's mental model of working folder, local repo (`.git`) and remote is correct. **Next:** M0 step 2: add the `project` scope to gh, create the Projects board, one issue per core milestone, and a `m0-setup` branch (the uncommitted PROJECT.md changes go there).
