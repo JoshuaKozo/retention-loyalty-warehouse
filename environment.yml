@@ -1,0 +1,12 @@
+name: retention
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - jupyterlab
+  - ipykernel
+  - pandas
+  - duckdb
+  - pip
+  - pip:
+      - kaggle
