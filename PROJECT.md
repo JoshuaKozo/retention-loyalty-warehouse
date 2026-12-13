@@ -37,9 +37,9 @@ Python, DuckDB, Parquet, **Microsoft SQL Server (Docker) and T-SQL**, **Azure SQ
 - [x] Kaggle API set up, competition rules accepted, data downloaded
 
 ### M1: Business requirements (Core)
-- [ ] One-page brief: the stakeholder (for example a Director of Customer Retention), the business questions, and what decisions the work will support
-- [ ] User stories for the dashboard ("As a retention manager, I want... so that...")
-- [ ] KPI dictionary with exact definitions: active subscribers, churn rate, renewal rate, MRR, ARPU, customer lifetime value
+- [x] One-page brief: the stakeholder (for example a Director of Customer Retention), the business questions, and what decisions the work will support
+- [x] User stories for the dashboard ("As a retention manager, I want... so that...")
+- [x] KPI dictionary with exact definitions: active subscribers, churn rate, renewal rate, MRR, ARPU, customer lifetime value
 - **Learn:** how analysts turn a vague ask into precise requirements and metric definitions.
 
 ### M2: First look with DuckDB and Parquet (Core)
@@ -183,3 +183,9 @@ Update: fixes made, first commit `2356caa` pushed, working tree clean. The GitHu
 **2026-12-11: M0 step 4 done.** Signed in with `kaggle auth login`. Josh chose members_v3, transactions + transactions_v2, user_logs + user_logs_v2, train_v2 and WSDMChurnLabeller.scala; he skipped train v1 and the sample submissions. Full user_logs is kept for multi-month listening trends (M7/M8). Extracted with `7zz e` into `data/raw/`: members_v3 408M, train_v2 44M, transactions 1.6G, transactions_v2 110M, user_logs 28G, user_logs_v2 1.3G (40 GB with the .7z archives; 139 GB free). Dates are YYYYMMDD integers; `bd` = 0 visible in the first members row. `data/` is ignored by git; `access_token` added to `.gitignore`. **Next:** optional short README, commit, open the M0 PR (Closes #1), Claude reviews, Josh merges, then M1 on a new branch.
 
 **2026-12-12: M0 done.** README written (Claude drafted it in Josh's voice at his request). PR #12 reviewed (approved; nits: commit message mood, pin versions at the end) and squash-merged as `45a44f6`; issue #1 closed; board shows M0 Done. Josh can explain GitHub Flow vs Agile/Kanban and that issues and PRs share one number sequence. **Next:** M1 step 1, the one-page business brief, on branch `m1-requirements` (issue #2).
+
+**2026-12-12: M1 step 1 done.** Josh drafted `docs/business_brief.md`; at his request Claude refined it in his voice (6 questions mapped 1:1 to decisions, churn defined as no renewal within 30 days of expiry, limitations rewritten around testing on a later month, measurable success criteria). He committed on `main` by mistake and fixed it with `git switch -c` + `git branch -f main origin/main`. Pushed as `47d6b76` on `m1-requirements`; issue #2 In Progress. **Next:** M1 step 2, user stories in `docs/user_stories.md`.
+
+**2026-12-13: M1 step 2 done.** First draft of `docs/user_stories.md` was an unsaved VS Code tab; Josh restarted it. He wrote the director and finance stories; at his request Claude refined them and wrote the rest: 7 stories across 5 roles covering Q1-Q6, each with acceptance criteria. Story 7 (regional manager) sets up the M13 row-level security demo. Story 3's forecast is marked stretch because M12 is an extension. Suggested he turn on VS Code Auto Save. **Next:** M1 step 3, the KPI dictionary in `docs/kpi_dictionary.md`, then the M1 PR (Closes #2).
+
+**2026-12-13: M1 step 3 done (pending commit and PR).** Josh drafted active subscribers and ARPU (churn rate left blank). Review: right idea of active as a dated snapshot and of paying vs all ARPU; missing which columns decide "active", ARPU grain wrong (per user → per month), no source tables. At his request Claude wrote the full `docs/kpi_dictionary.md`: 10 KPIs in his format, plus "Check in M2" items (is_cancel effect, expire < transaction dates, plan_days = 0, paid > list, pre-2015 starters, right censoring after 2017-03-01). These are M2 profiling targets. **Next:** commit, open the M1 PR (Closes #2), review, merge; then M2 on `m2-duckdb` (CSV → Parquet with DuckDB).
