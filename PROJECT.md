@@ -43,7 +43,7 @@ Python, DuckDB, Parquet, **Microsoft SQL Server (Docker) and T-SQL**, **Azure SQ
 - **Learn:** how analysts turn a vague ask into precise requirements and metric definitions.
 
 ### M2: First look with DuckDB and Parquet (Core)
-- [ ] Convert the CSVs to Parquet with DuckDB
+- [x] Convert the CSVs to Parquet with DuckDB
 - [ ] Profile each table in SQL: grain, how tables join, nulls, ranges, odd values
 - [ ] Filter `user_logs` down to the date window the analysis needs
 - [ ] "Data quality" section in the README listing each issue and how it will be handled
@@ -191,3 +191,5 @@ Update: fixes made, first commit `2356caa` pushed, working tree clean. The GitHu
 **2026-12-13: M1 step 3 done (pending commit and PR).** Josh drafted active subscribers and ARPU (churn rate left blank). Review: right idea of active as a dated snapshot and of paying vs all ARPU; missing which columns decide "active", ARPU grain wrong (per user → per month), no source tables. At his request Claude wrote the full `docs/kpi_dictionary.md`: 10 KPIs in his format, plus "Check in M2" items (is_cancel effect, expire < transaction dates, plan_days = 0, paid > list, pre-2015 starters, right censoring after 2017-03-01). These are M2 profiling targets. **Next:** commit, open the M1 PR (Closes #2), review, merge; then M2 on `m2-duckdb` (CSV → Parquet with DuckDB).
 
 **2026-12-13: M1 done.** PR #13 squash-merged as `0607e60`, closing issue #2. Josh merged before the README status update, so that update is uncommitted on `main` and goes in as the first commit on the M2 branch. **Next:** `git switch -c m2-duckdb`, commit the README, then M2 step 1: convert the CSVs to Parquet with DuckDB.
+
+**2026-12-13: M2 step 1 done (pending commit).** `scripts/csv_to_parquet.py` (Josh wrote it; after two review rounds he asked Claude to apply the final fixes). DuckDB 2.0 note: relations no longer have `.fetchone()`, so use `.fetchall()[0][0]`. `con.execute(...).fetchone()` also breaks in a loop (unfinished-result error). Row counts verified CSV = Parquet: train_v2 970,960; transactions_v2 1,431,009; transactions 21,547,746; user_logs_v2 18,396,362; members_v3 6,769,473; user_logs 392,106,543. Sizes CSV → Parquet: user_logs 28G → 8.6G, transactions 1.6G → 1.0G, members 408M → 309M (random `msno` hashes compress poorly). All dates loaded as BIGINT (YYYYMMDD), `total_secs` DOUBLE, rest BIGINT/VARCHAR. Count check across all 6 tables, CSV and Parquet, took ~28 s. Recurring issue: running in `(base)` instead of `(retention)`. Add `.vscode/` to `.gitignore`. **Next:** commit, then M2 step 2: profile each table in SQL (grain, joins, nulls, ranges), starting with the "Check in M2" items in the KPI dictionary.
