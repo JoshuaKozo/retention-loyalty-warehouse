@@ -25,7 +25,15 @@ The data isn't included in this repo, since the full set is over 30 GB and the c
 
 ## Status:
 
-In progress. Setup is complete: repo, environment and raw data download. Next up is writing the business requirements and KPI definitions, then exploring the data with SQL.
+In progress.
+- Done: setup (repo, environment and raw data download) and business requirements (brief, user stories and KPI definitions).
+- Next up: exploring the data with DuckDB and SQL, converting the raw CSVs to Parquet and writing up any data quality issues.
+
+## Project documents:
+
+- [Business brief](docs/business_brief.md): who this is for, the business questions and the decisions they support
+- [User stories](docs/user_stories.md): what each dashboard user needs and how we'll know it's done
+- [KPI dictionary](docs/kpi_dictionary.md): one exact definition for every metric
 
 Planned tools: SQL (DuckDB and SQL Server), dbt, Python (pandas, scikit-learn, LightGBM, SHAP), Docker and Power BI.
 
