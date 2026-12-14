@@ -23,9 +23,42 @@ This data set comes from the [KKBox Churn Prediction Challenge](https://www.kagg
 
 The data isn't included in this repo, since the full set is over 30 GB and the competition rules don't allow sharing it. If you'd like to recreate this project you'll have to download it from Kaggle (steps below). Anything I publish from it will be aggregated, not individual subscriber data.
 
+## Data quality:
+
+Before building anything on top of this data I profiled every table in SQL to check what one row represents, how the tables connect and which values are missing or don't make sense. All of the queries and results are in [notebook 01](notebooks/01_profiling.ipynb) (members and churn labels) and [notebook 02](notebooks/02_profiling_transactions_logs.ipynb) (transactions and listening logs).
+
+Each table is set up the way I expected: one row per subscriber in members and train, one row per payment in transactions and one row per subscriber per day in the listening logs. The values themselves have some problems though, and several of them would throw off the results if I ignored them. I'm leaving the raw data as it is and fixing these issues in the cleaning step of the warehouse, so every rule is written down and tested in one place.
+
+| Issue | How many | How I'll handle it |
+|---|---|---|
+| Age is missing (stored as 0) or impossible (anywhere from -7,168 to 2,016) | 67% of members | Treat any age outside 10–80 as missing |
+| Gender is missing | 65% of members, and 99% of them are also missing an age | Label it "unknown" and test whether a "profile missing" flag predicts churn |
+| Subscribers with a churn label but no member record | 11% of labeled subscribers | Keep them in, with age, city and gender unknown |
+| Exact duplicate payments | 3,339 rows | Remove the copies so revenue isn't counted twice |
+| Expiration dates that can't be right (1970-01-01, before 2015 or as late as 2036) | About 48,000 payments | Treat as missing |
+| Plans that last 0 days | 872,342 payments | Leave out of monthly recurring revenue (MRR), since MRR spreads each payment over the length of its plan |
+| Plans with a list price of 0 | About 1.5 million payments | Leave out of the discount rate |
+| Listening time below 0 or over 24 hours in one day (some values are around ±9 quadrillion seconds) | About 204,000 subscriber-days | Treat as missing |
+
+The cancellation flag is easy to misread. 3.9% of payments are marked as cancellations, and all but 10 of those rows also have auto-renew turned on. This suggests the flag records a subscriber turning off auto-renew, not leaving the service, so I'm not using it to define churn. Instead I'm using KKBox's definition: a subscriber has churned if they don't start a new subscription within 30 days of their current one expiring.
+
+There are also two limits on what this data can show:
+- **Payment history only starts in January 2015**, but some members registered as far back as 2004. For those members the first payment in the data isn't their first subscription. Because of this, tenure will come from the registration date, and the cohort analysis (grouping subscribers by the month they started) can't treat January 2015 as a real starting month.
+- **Churn is rare.** Only 9% of labeled subscribers churned, so a model that always guessed "stays" would be 91% accurate. I'll judge the churn model on how well it ranks subscribers by risk rather than on accuracy.
+
+The full listening log is 392 million daily rows, which is a lot more than the analysis needs. I kept October 2016 through March 2017, about 106 million rows. That gives three months of listening history before every expiration from January to March 2017, so the model can learn from January and February and then be tested on March.
+
 ## Status:
 
-In progress. Setup is complete: repo, environment and raw data download. Next up is writing the business requirements and KPI definitions, then exploring the data with SQL.
+In progress.
+- Done: setup (repo, environment and raw data download), business requirements (brief, user stories and KPI definitions) and a first look at the data with DuckDB and SQL (Parquet conversion, profiling and data quality).
+- Next up: loading the data into SQL Server running in Docker.
+
+## Project documents:
+
+- [Business brief](docs/business_brief.md): who this is for, the business questions and the decisions they support
+- [User stories](docs/user_stories.md): what each dashboard user needs and how we'll know it's done
+- [KPI dictionary](docs/kpi_dictionary.md): one exact definition for every metric
 
 Planned tools: SQL (DuckDB and SQL Server), dbt, Python (pandas, scikit-learn, LightGBM, SHAP), Docker and Power BI.
 
@@ -62,3 +95,12 @@ You'll need [Anaconda or Miniconda](https://docs.conda.io/), [Docker Desktop](ht
    brew install sevenzip
    for f in data/raw/*.7z; do 7zz e "$f" -odata/raw; done
    ```
+
+5. Convert the CSVs to Parquet, then keep the six months of listening logs the analysis uses (run from the project folder, takes a few minutes):
+
+   ```bash
+   python scripts/csv_to_parquet.py
+   python scripts/filter_user_logs.py
+   ```
+
+   The second script should print 105,536,715 rows from 20161001 to 20170331.
