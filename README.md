@@ -51,8 +51,8 @@ The full listening log is 392 million daily rows, which is a lot more than the a
 ## Status:
 
 In progress.
-- Done: setup (repo, environment and raw data download), business requirements (brief, user stories and KPI definitions) and a first look at the data with DuckDB and SQL (Parquet conversion, profiling and data quality).
-- Next up: loading the data into SQL Server running in Docker.
+- Done: setup (repo, environment and raw data download), business requirements (brief, user stories and KPI definitions), a first look at the data with DuckDB and SQL (Parquet conversion, profiling and data quality) and loading the raw data into SQL Server running in Docker (about 135 million rows, with row counts checked against the source files).
+- Next up: building the warehouse with dbt, which is where the data quality rules above get applied and tested.
 
 ## Project documents:
 
@@ -104,3 +104,29 @@ You'll need [Anaconda or Miniconda](https://docs.conda.io/), [Docker Desktop](ht
    ```
 
    The second script should print 105,536,715 rows from 20161001 to 20170331.
+
+6. Start SQL Server 2022 in Docker. On an Apple Silicon Mac, first make sure "Use Rosetta for x86_64/amd64 emulation" is ticked in Docker Desktop under Settings > General, since the SQL Server image is only built for Intel chips. Then create a `.env` file in the project folder with an admin password of your choice (at least 8 characters with upper case, lower case and a number). The file is gitignored so the password never ends up on GitHub.
+
+   ```
+   MSSQL_SA_PASSWORD=YourPasswordHere
+   ```
+
+   ```bash
+   docker run -d --name sql2022 --platform linux/amd64 -e "ACCEPT_EULA=Y" --env-file .env -p 1433:1433 -v sql2022-data:/var/opt/mssql -v "$PWD/data:/data:ro" mcr.microsoft.com/mssql/server:2022-latest
+   ```
+
+   This mounts the `data/` folder into the container as read only, so SQL Server can load the files directly. `docker logs sql2022` should end with "SQL Server is now ready for client connections".
+
+7. Load the raw data into SQL Server. `BULK INSERT` can't read Parquet, so first export the listening logs to CSV (about 7.5 GB):
+
+   ```bash
+   python scripts/export_user_logs_csv.py
+   ```
+
+   Then connect to the server in VS Code with the [SQL Server (mssql) extension](https://marketplace.visualstudio.com/items?itemName=ms-mssql.mssql) (server `localhost`, user `sa`, your password, and trust server certificate turned on) and run the scripts in `sql/` in order:
+
+   - `01_create_database.sql` creates the `kkbox_warehouse` database with `raw`, `staging` and `mart` schemas
+   - `02_create_raw_tables.sql` creates one raw table per source file
+   - `03_load_raw.sql` bulk loads every file and finishes with a row count for each table
+
+   The listening logs take the longest to load. The row counts at the end should be members 6,769,473, train 970,960, transactions 21,547,746, transactions_v2 1,431,009 and user_logs 105,536,715.
